@@ -1,57 +1,76 @@
-# 🤖 Auto Job Applier – LinkedIn & Naukri
+# Auto Job Applier - LinkedIn
 
-> AI-powered job application automation for Data Analyst roles
+A local, key-free job agent that signs in to LinkedIn in a real Chrome
+window, searches for roles that match a stored resume, scores every opening
+against the resume with an ATS-style matcher, tailors a resume for the ones
+that score high enough, and applies - with a human in the loop for anything
+it cannot safely decide on its own.
 
-[![Python](https://img.shields.io/badge/Python-3.11+-blue?logo=python)](https://python.org)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Automation-0077B5?logo=linkedin)](https://linkedin.com)
-[![Naukri](https://img.shields.io/badge/Naukri-Automation-orange)](https://naukri.com)
+**Nothing here needs an API key and nothing leaves this machine.**
 
-## 🚀 What It Does
+## The problem it solves
 
-| Feature | Details |
+Applying to jobs one at a time is slow and repetitive: read the description,
+decide whether it fits, rewrite the resume for it, fill the form, send the
+message. Most of that work repeats.
+
+This agent does the repetitive part:
+
+1. **Search** several role and location combinations.
+2. **Score** every opening against the Master Resume - skills, keywords and
+   experience - so the weak matches are filtered out before any time is
+   spent on them.
+3. **Tailor** a resume for the ones that score above the threshold.
+4. **Apply**, then log what happened so the result can be checked.
+
+## How it works
+
+| Step | What happens |
 |---|---|
-| 🔍 Job Discovery | Searches LinkedIn & Naukri for Data Analyst roles in Hyderabad & Bengaluru |
-| 🎯 ATS Scoring | Scores each job against your master resume (0–100) |
-| 📄 Tailored Resumes | Auto-generates a custom PDF resume per job using keyword matching |
-| ✅ Auto Apply | One-click Easy Apply on LinkedIn, Naukri with tailored resume upload |
-| 📊 Dashboard | Live web dashboard at `localhost:8765` showing all stats & job pipeline |
-| 🎙️ Voice Control | JARVIS-style bilingual voice commands (English + Hindi + Hinglish) |
+| Sign in | A real Chrome window opens and signs in with the stored credentials. If the site shows a CAPTCHA or asks for a code, the window stays open and the step is finished by hand. |
+| Discover | Roles and locations are searched; each opening is read and scored. |
+| Match | The ATS matcher compares the job text with the resume and gives a score plus the reasons behind it. |
+| Tailor | A resume is rebuilt for that one job - the summary, the skills and the bullet order change to fit the description. |
+| Apply | The form is filled, the tailored resume uploaded, and any question the agent cannot answer from the stored profile is reported instead of guessed. |
+| Record | Every application is stored with its status, so nothing is applied to twice. |
 
-## 🏗️ Architecture
+## Safety rules the agent follows
 
-```
-agent/
-├── orchestrator.py   # Main pipeline coordinator
-├── naukri.py         # Naukri scraper & applier (Playwright)
-├── linkedin.py       # LinkedIn Easy Apply automation
-├── ats.py            # ATS scoring engine
-├── tailoring.py      # Resume keyword tailoring & DOCX/PDF builder
-├── voice.py          # Bilingual voice control (EN + HI + Hinglish)
-├── dashboard.py      # Web dashboard (HTTP server + REST API)
-├── daily.py          # Scheduler, profile sync, master resume
-└── config.py         # Paths, candidate profile, ATS weights
-```
+- It only applies where the match score clears the threshold.
+- It never invents an answer to a question it cannot resolve - it reports
+  the question and stops.
+- It never sends the same application twice.
+- It keeps a daily cap so the account is not hammered.
+- The password is read from `agent/credentials.json` and is never written
+  into a log, a database or the frontend.
 
-## 📦 Setup
+## Requirements
+
+- Python 3.9 or newer
+- Google Chrome installed
+- Playwright (`pip install playwright`)
+
+## Running it
 
 ```bash
-git clone https://github.com/Abhiwagge/-Auto_job_applier_linkedIn
-cd -Auto_job_applier_linkedIn
-python -m venv .venv && .venv\Scripts\activate
-pip install -r requirements.txt
-python agent.py dashboard   # Opens dashboard at http://127.0.0.1:8765
+python agent.py login          # sign in and open the browser
+python agent.py discover       # find and score openings
+python agent.py apply          # apply to everything above the threshold
+python agent.py status         # what the agent knows so far
 ```
 
-## 📊 Sample Run Output
+## Configuration
 
-```
-Applied 4 | Already 1 | External 7 | Unverified 7
-ATS Top Score: 95/100 — Data Analyst @ Unknown
-Tailored Resume: Data_Analyst_Resume.pdf (ATS 95/100)
-```
+- `agent/credentials.json` - the account details (keep this private).
+- `agent/config.py` - the daily caps, the score threshold and the delays
+  between actions.
+- `data/` - the database, the generated resumes and the execution log.
 
-## 🛠️ Tech Stack
-`Python` · `Playwright` · `python-docx` · `pandas` · `SQLite` · `Windows Speech Recognition` · `pyttsx3`
+## Screenshots
 
-## 👤 Author
-**Abhishek Wagge** — [LinkedIn](https://linkedin.com/in/abhiwagge) · [Portfolio](https://abhiwagge.com)
+The dashboard at `http://127.0.0.1:8765/` shows the pipeline live: what was
+discovered, what was scored, what was applied, and what needs a human.
+
+## Licence
+
+MIT - see [LICENSE](LICENSE).
